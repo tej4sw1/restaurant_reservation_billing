@@ -1,11 +1,247 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DineFlow OOP — Table Reservation, Kitchen & Billing</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-    
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">OOP</span>
+      <div>
+        <h1>DineFlow Restaurant System</h1>
+        <p>Table Allocation • Kitchen State Pipeline • Split Billing</p>
+      </div>
+    </div>
+
+    <div class="role-switcher">
+      <label for="activeStaffSelect">Active Staff Role:</label>
+      <select id="activeStaffSelect"></select>
+      <span id="staffDutyBadge" class="duty-badge"></span>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="reservations">1. Tables & Reservations</button>
+    <button class="tab-btn" data-tab="orders">2. Order & Kitchen (State)</button>
+    <button class="tab-btn" data-tab="billing">3. Billing & Split</button>
+    <button class="tab-btn" data-tab="reports">4. Daily Sales & Top Dishes</button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <main class="container">
+    <!-- TAB 1: TABLES, RESERVATIONS & WALK-IN WAITING LIST -->
+    <section id="tab-reservations" class="tab-panel active">
+      <div class="grid-two">
+        <div class="card">
+          <h2>New Reservation / Walk-In</h2>
+          <form id="reservationForm" class="form-stack">
+            <div class="form-row">
+              <div class="field">
+                <label for="custName">Customer Name</label>
+                <input type="text" id="custName" placeholder="e.g., Aarav Sharma" required />
+              </div>
+              <div class="field">
+                <label for="custPhone">Phone</label>
+                <input type="tel" id="custPhone" placeholder="9876543210" required />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="partySize">Party Size (Guests)</label>
+                <input type="number" id="partySize" min="1" max="12" value="2" required />
+              </div>
+              <div class="field">
+                <label for="timeSlot">Time Slot</label>
+                <select id="timeSlot">
+                  <option value="12:00-13:30">12:00 PM – 01:30 PM (Lunch)</option>
+                  <option value="13:30-15:00">01:30 PM – 03:00 PM (Lunch)</option>
+                  <option value="19:00-20:30" selected>07:00 PM – 08:30 PM (Dinner)</option>
+                  <option value="20:30-22:00">08:30 PM – 10:00 PM (Dinner)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="bookingType">Entry Type</label>
+                <select id="bookingType">
+                  <option value="reservation">Advance Reservation</option>
+                  <option value="walkin">Walk-In Customer</option>
+                </select>
+              </div>
+              <div class="field align-end">
+                <button type="submit" class="btn primary full">Allocate Table</button>
+              </div>
+            </div>
+          </form>
+
+          <hr class="divider" />
+
+          <div class="section-head">
+            <h3>Walk-In Waiting List (FIFO Queue)</h3>
+            <button id="seatWaitlistBtn" class="btn secondary sm">Seat Next Walk-In</button>
+          </div>
+          <ul id="waitingListContainer" class="list-box"></ul>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h2>Floor Tables & Slot Schedule</h2>
+            <select id="slotFilter">
+              <option value="ALL">All Time Slots</option>
+              <option value="12:00-13:30">12:00–13:30</option>
+              <option value="13:30-15:00">13:30–15:00</option>
+              <option value="19:00-20:30">19:00–20:30</option>
+              <option value="20:30-22:00">20:30–22:00</option>
+            </select>
+          </div>
+          <div id="tablesGrid" class="tables-grid"></div>
+
+          <h3 class="mt-1">Active Reservations</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Customer</th>
+                  <th>Party</th>
+                  <th>Table</th>
+                  <th>Slot</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="reservationsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ORDER TAKING & KITCHEN STATE PATTERN -->
+    <section id="tab-orders" class="tab-panel">
+      <div class="grid-two">
+        <div class="card">
+          <h2>Create / Append Table Order (Waiter)</h2>
+          <div class="form-row">
+            <div class="field">
+              <label for="orderTableSelect">Select Seated Table / Reservation</label>
+              <select id="orderTableSelect"></select>
+            </div>
+          </div>
+
+          <h3>Menu Catalog</h3>
+          <div id="menuGrid" class="menu-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h2>Kitchen Display & State Transitions</h2>
+            <span class="hint">Ordered → Cooking → Ready → Served</span>
+          </div>
+          <div id="kitchenBoard" class="kitchen-board"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BILLING, DISCOUNTS & SPLIT-BILL -->
+    <section id="tab-billing" class="tab-panel">
+      <div class="grid-two">
+        <div class="card">
+          <h2>Generate & Configure Bill (Cashier)</h2>
+          <div class="form-stack">
+            <div class="field">
+              <label for="billOrderSelect">Select Active Order</label>
+              <select id="billOrderSelect"></select>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="taxInput">GST / Tax (%)</label>
+                <input type="number" id="taxInput" min="0" max="30" step="0.5" value="5" />
+              </div>
+              <div class="field">
+                <label for="serviceInput">Service Charge (%)</label>
+                <input type="number" id="serviceInput" min="0" max="25" step="0.5" value="10" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="discountInput">Discount (₹)</label>
+                <input type="number" id="discountInput" min="0" step="10" value="0" />
+              </div>
+              <div class="field">
+                <label for="splitInput">Split Between (Guests)</label>
+                <input type="number" id="splitInput" min="1" max="20" value="1" />
+              </div>
+            </div>
+
+            <button id="settleBillBtn" class="btn success full">Settle Payment & Free Table</button>
+          </div>
+        </div>
+
+        <div class="card receipt-card">
+          <h2>Itemized Tax Invoice</h2>
+          <div id="receiptPreview" class="receipt-box">
+            <p class="muted">Select an active order to preview the bill.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: BONUS — DAILY SALES & POPULAR DISH REPORT -->
+    <section id="tab-reports" class="tab-panel">
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Daily Revenue</span>
+          <strong id="kpiRevenue" class="kpi-value">₹0.00</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Settled Bills</span>
+          <strong id="kpiBillsCount" class="kpi-value">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Tax & Service Collected</span>
+          <strong id="kpiTaxCollected" class="kpi-value">₹0.00</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Most Popular Dish</span>
+          <strong id="kpiTopDish" class="kpi-value">—</strong>
+        </div>
+      </div>
+
+      <div class="grid-two mt-1">
+        <div class="card">
+          <h2>Popular Dishes Ranking</h2>
+          <div id="popularDishesChart" class="bar-list"></div>
+        </div>
+
+        <div class="card">
+          <h2>Settled Bills Ledger</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Bill ID</th>
+                  <th>Table</th>
+                  <th>Customer</th>
+                  <th>Split</th>
+                  <th>Total Paid</th>
+                </tr>
+              </thead>
+              <tbody id="settledBillsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
 </body>
 </html>
