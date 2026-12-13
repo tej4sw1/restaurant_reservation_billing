@@ -834,3 +834,7 @@ initStaffSwitcher();
 initReservationEvents();
 initBillingEvents();
 renderAll();
+// Collapsible Left Sidebar Toggle
+document.getElementById("sidebarToggle")?.addEventListener("click", () => {
+  document.getElementById("sidebar")?.classList.toggle("collapsed");
+});
